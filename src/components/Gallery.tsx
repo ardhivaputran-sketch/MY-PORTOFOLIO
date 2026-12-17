@@ -1,9 +1,73 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { GALLERY_ITEMS } from '../data/portfolioData';
 
 export default function Gallery() {
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
+  const [visibleTiles, setVisibleTiles] = useState<boolean[]>(() =>
+    GALLERY_ITEMS.map(() => false)
+  );
+  const tileRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setVisibleTiles(GALLERY_ITEMS.map(() => true));
+      return;
+    }
+
+    let lastScrollY = window.scrollY;
+    let ticking = false;
+
+    const evaluateTiles = () => {
+      ticking = false;
+      const currentY = window.scrollY;
+      const scrollingUp = currentY < lastScrollY - 1;
+      lastScrollY = currentY;
+
+      const vh = window.innerHeight;
+      const enterLine = vh * 0.88;
+      const exitLine = vh * 0.76;
+
+      setVisibleTiles((prev) => {
+        let changed = false;
+        const next = prev.map((wasVisible, idx) => {
+          const el = tileRefs.current[idx];
+          if (!el) return wasVisible;
+          const rect = el.getBoundingClientRect();
+
+          // Float up and stay when entering or already scrolled past top
+          if (!wasVisible && rect.top <= enterLine) {
+            changed = true;
+            return true;
+          }
+          // Drop down & fade out when scrolling from bottom to top as tile exits downward
+          if (wasVisible && scrollingUp && rect.top > exitLine) {
+            changed = true;
+            return false;
+          }
+          return wasVisible;
+        });
+        return changed ? next : prev;
+      });
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(evaluateTiles);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    evaluateTiles();
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     if (activeIdx === null) return;
@@ -50,18 +114,28 @@ export default function Gallery() {
 
         <div className="gallery-asymmetric">
           {GALLERY_ITEMS.map((item, idx) => (
-            <button
+            <div
               key={item.shortCaption}
-              type="button"
-              className={`gallery-tile ${item.tileClass}`}
-              data-parallax={item.parallax}
-              data-cursor="VIEW"
-              aria-label={`Inspect ${item.fullCaption}`}
-              onClick={() => setActiveIdx(idx)}
+              ref={(el) => {
+                tileRefs.current[idx] = el;
+              }}
+              className={`gallery-reveal ${item.tileClass} ${
+                visibleTiles[idx] ? 'is-visible' : ''
+              }`}
+              style={{ transitionDelay: `${(idx % 3) * 85}ms` }}
             >
-              <img src={item.src} alt={item.alt} loading="lazy" />
-              <span className="gallery-caption">{item.shortCaption}</span>
-            </button>
+              <button
+                type="button"
+                className="gallery-tile"
+                data-parallax={item.parallax}
+                data-cursor="VIEW"
+                aria-label={`Inspect ${item.fullCaption}`}
+                onClick={() => setActiveIdx(idx)}
+              >
+                <img src={item.src} alt={item.alt} loading="lazy" />
+                <span className="gallery-caption">{item.shortCaption}</span>
+              </button>
+            </div>
           ))}
         </div>
       </div>

@@ -89,6 +89,12 @@ export default function Hero() {
           <HeroPortrait />
         </div>
       </div>
+
+      {/* Foreground depth bokeh orbs matching bottom-right reference framing */}
+      <div className="hero-fg-bokeh" data-parallax="-0.08" aria-hidden="true">
+        <span className="bokeh-orb bokeh-dark" />
+        <span className="bokeh-orb bokeh-lime" />
+      </div>
     </section>
   );
 }

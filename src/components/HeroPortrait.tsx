@@ -8,20 +8,18 @@ interface BlobPoint {
 const BLOB_SEGMENTS = 28;
 
 /**
- * Traces a smooth closed quadratic spline forming an organic, velocity-reactive blob.
+ * Builds an SVG quadratic-spline path string for an organic, velocity-reactive blob.
  */
-function traceOrganicBlob(
-  ctx: CanvasRenderingContext2D,
+function buildOrganicBlobPath(
   cx: number,
   cy: number,
   radius: number,
   time: number,
   vx: number,
   vy: number,
-  seed: number,
-  closeSubpath = true
-) {
-  if (radius <= 0.5) return;
+  seed: number
+): string {
+  if (radius <= 0.5) return '';
 
   const speed = Math.min(Math.hypot(vx, vy), 48);
   const pts: BlobPoint[] = new Array(BLOB_SEGMENTS);
@@ -47,19 +45,17 @@ function traceOrganicBlob(
 
   const last = pts[BLOB_SEGMENTS - 1];
   const first = pts[0];
-  ctx.moveTo((last.x + first.x) * 0.5, (last.y + first.y) * 0.5);
+  let d = `M ${((last.x + first.x) * 0.5).toFixed(2)} ${((last.y + first.y) * 0.5).toFixed(2)}`;
 
   for (let i = 0; i < BLOB_SEGMENTS; i++) {
     const curr = pts[i];
     const next = pts[(i + 1) % BLOB_SEGMENTS];
     const midX = (curr.x + next.x) * 0.5;
     const midY = (curr.y + next.y) * 0.5;
-    ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
+    d += ` Q ${curr.x.toFixed(2)} ${curr.y.toFixed(2)} ${midX.toFixed(2)} ${midY.toFixed(2)}`;
   }
 
-  if (closeSubpath) {
-    ctx.closePath();
-  }
+  return d + ' Z';
 }
 
 export default function HeroPortrait() {
@@ -67,7 +63,11 @@ export default function HeroPortrait() {
   const stageRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const subjectRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const skullImgRef = useRef<HTMLImageElement>(null);
+  const clipPathRef = useRef<SVGPathElement>(null);
+  const glowStrokeRef = useRef<SVGPathElement>(null);
+  const coreStrokeRef = useRef<SVGPathElement>(null);
+  const reticleRef = useRef<SVGGElement>(null);
 
   const [isHovering, setIsHovering] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
@@ -93,28 +93,17 @@ export default function HeroPortrait() {
     if (motionMq.matches) return;
 
     const stage = stageRef.current;
-    const canvas = canvasRef.current;
-    if (!stage || !canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const skullImg = new Image();
-    skullImg.src = '/assets/images/hero-portrait-skull.webp';
+    if (!stage) return;
 
     let width = stage.clientWidth;
     let height = stage.clientHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const syncCanvasSize = () => {
+    const syncStageSize = () => {
       width = stage.clientWidth;
       height = stage.clientHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.round(width * dpr));
-      canvas.height = Math.max(1, Math.round(height * dpr));
     };
 
-    syncCanvasSize();
+    syncStageSize();
 
     // Pointer and spring physics state
     let px = width * 0.5;
@@ -143,12 +132,19 @@ export default function HeroPortrait() {
     let active = false;
     const startTime = performance.now();
 
+    const clearRevealGraphics = () => {
+      if (skullImgRef.current) skullImgRef.current.style.visibility = 'hidden';
+      clipPathRef.current?.setAttribute('d', '');
+      glowStrokeRef.current?.setAttribute('d', '');
+      coreStrokeRef.current?.setAttribute('d', '');
+      reticleRef.current?.setAttribute('opacity', '0');
+    };
+
     const drawFrame = (now: number) => {
       const time = (now - startTime) * 0.001;
       const isHover = hoveringRef.current;
       const isLock = lockedRef.current;
 
-      // Determine target blob radius
       const diag = Math.hypot(width, height);
       const baseSpotRadius = Math.min(width, height) * 0.27;
       const targetRadius = isLock ? diag * 1.15 : isHover ? baseSpotRadius : 0;
@@ -204,86 +200,47 @@ export default function HeroPortrait() {
         )}px, 0) scale(${sScale.toFixed(4)})`;
       }
 
-      // Clear & render canvas
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      const canDrawSkull = skullImg.complete && skullImg.naturalWidth > 0 && radius > 0.6;
-      if (canDrawSkull) {
-        // Compute exact object-fit: cover; object-position: 50% 15% geometry
-        const imgScale = Math.max(width / skullImg.naturalWidth, height / skullImg.naturalHeight);
-        const dw = skullImg.naturalWidth * imgScale;
-        const dh = skullImg.naturalHeight * imgScale;
-        const dx = (width - dw) * 0.5;
-        const dy = (height - dh) * 0.15;
-
-        ctx.save();
-        ctx.beginPath();
-        traceOrganicBlob(ctx, cx, cy, radius, time, vx, vy, 0);
+      if (radius > 0.6) {
+        const mainPath = buildOrganicBlobPath(cx, cy, radius, time, vx, vy, 0);
+        let clipD = mainPath;
 
         if (!isLock && radius < diag * 0.7) {
           const speed = Math.hypot(vx, vy);
           if (speed > 0.4) {
-            traceOrganicBlob(ctx, wake[1].x, wake[1].y, radius * 0.38, time, vx, vy, 2.1);
-            traceOrganicBlob(ctx, wake[2].x, wake[2].y, radius * 0.21, time, vx, vy, 4.3);
+            clipD +=
+              ' ' +
+              buildOrganicBlobPath(wake[1].x, wake[1].y, radius * 0.38, time, vx, vy, 2.1) +
+              ' ' +
+              buildOrganicBlobPath(wake[2].x, wake[2].y, radius * 0.21, time, vx, vy, 4.3);
           }
         }
 
-        ctx.clip();
-        ctx.drawImage(skullImg, dx, dy, dw, dh);
-        ctx.restore();
+        if (skullImgRef.current) skullImgRef.current.style.visibility = 'visible';
+        clipPathRef.current?.setAttribute('d', clipD);
 
-        // Subtle electric-lime contour along the organic reveal edge
         if (!isLock && radius < diag * 0.85) {
-          ctx.save();
-          ctx.beginPath();
-          traceOrganicBlob(ctx, cx, cy, radius, time, vx, vy, 0);
-          ctx.strokeStyle = 'rgba(210, 255, 0, 0.32)';
-          ctx.lineWidth = 4.5;
-          ctx.stroke();
+          glowStrokeRef.current?.setAttribute('d', mainPath);
+          coreStrokeRef.current?.setAttribute('d', mainPath);
+        } else {
+          glowStrokeRef.current?.setAttribute('d', '');
+          coreStrokeRef.current?.setAttribute('d', '');
+        }
+      } else {
+        clearRevealGraphics();
+      }
 
-          ctx.strokeStyle = 'rgba(210, 255, 0, 0.9)';
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-          ctx.restore();
+      if (reticleRef.current) {
+        if (isHover && !touchMq.matches && hoverMix > 0.05) {
+          reticleRef.current.setAttribute('opacity', hoverMix.toFixed(3));
+          reticleRef.current.setAttribute(
+            'transform',
+            `translate(${px.toFixed(2)}, ${py.toFixed(2)})`
+          );
+        } else {
+          reticleRef.current.setAttribute('opacity', '0');
         }
       }
 
-      // Draw hollow precision optical reticle at direct pointer position (never blocks skull)
-      if (isHover && !touchMq.matches && hoverMix > 0.05) {
-        ctx.save();
-        ctx.globalAlpha = hoverMix;
-        const retR = 16;
-
-        ctx.beginPath();
-        ctx.arc(px, py, retR, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(210, 255, 0, 0.78)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        // Crosshair ticks outside ring
-        ctx.beginPath();
-        const tIn = retR - 2;
-        const tOut = retR + 4;
-        ctx.moveTo(px - tOut, py);
-        ctx.lineTo(px - tIn, py);
-        ctx.moveTo(px + tIn, py);
-        ctx.lineTo(px + tOut, py);
-        ctx.moveTo(px, py - tOut);
-        ctx.lineTo(px, py - tIn);
-        ctx.moveTo(px, py + tIn);
-        ctx.lineTo(px, py + tOut);
-        ctx.stroke();
-
-        // Center pinpoint dot
-        ctx.beginPath();
-        ctx.arc(px, py, 1.8, 0, Math.PI * 2);
-        ctx.fillStyle = '#d2ff00';
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Keep running while active or settling back to rest
       const settledToIdle =
         !isHover &&
         !isLock &&
@@ -307,7 +264,7 @@ export default function HeroPortrait() {
         if (backdropRef.current) backdropRef.current.style.transform = '';
         if (subjectRef.current) subjectRef.current.style.transform = '';
         if (settledToIdle) {
-          ctx.clearRect(0, 0, width, height);
+          clearRevealGraphics();
         }
         return;
       }
@@ -323,12 +280,6 @@ export default function HeroPortrait() {
     };
 
     kickLoopRef.current = startLoop;
-
-    skullImg.onload = () => {
-      if (hoveringRef.current || lockedRef.current) {
-        startLoop();
-      }
-    };
 
     const updatePointer = (clientX: number, clientY: number) => {
       const rect = stage.getBoundingClientRect();
@@ -373,7 +324,7 @@ export default function HeroPortrait() {
     };
 
     const ro = new ResizeObserver(() => {
-      syncCanvasSize();
+      syncStageSize();
       if (hoveringRef.current || lockedRef.current) {
         startLoop();
       }
@@ -421,7 +372,7 @@ export default function HeroPortrait() {
         role="button"
         tabIndex={0}
         aria-pressed={isLocked}
-        aria-label="Interactive portrait of Ardhiva Dwi Putra Narendra. Hover or click to reveal monochrome skull alter-ego."
+        aria-label="Interactive portrait of Ardhiva Dwi Putra Narendra. Hover or click to reveal animated monochrome skull alter-ego."
         onClick={handleToggleLock}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -430,7 +381,7 @@ export default function HeroPortrait() {
           }
         }}
       >
-        {/* Layer 0: Editorial studio backdrop with soft lime circles & subtle geometry */}
+        {/* Layer 0: Editorial studio backdrop with crisp layered circles & lime cutouts */}
         <div ref={backdropRef} className="hero-portrait-backdrop" aria-hidden="true">
           <svg
             className="portrait-backdrop-grid"
@@ -439,25 +390,38 @@ export default function HeroPortrait() {
             preserveAspectRatio="xMidYMid slice"
           >
             <defs>
-              <radialGradient id="portraitLimeRight" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#d2ff00" stopOpacity="0.65" />
-                <stop offset="68%" stopColor="#d2ff00" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#d2ff00" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id="portraitLimeLeft" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#d2ff00" stopOpacity="0.54" />
-                <stop offset="72%" stopColor="#d2ff00" stopOpacity="0.24" />
-                <stop offset="100%" stopColor="#d2ff00" stopOpacity="0" />
-              </radialGradient>
+              <linearGradient id="portraitCreamGlass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#f5f5ed" stopOpacity="0.72" />
+                <stop offset="100%" stopColor="#e3e2d7" stopOpacity="0.22" />
+              </linearGradient>
+              <linearGradient id="portraitLimeSharp" x1="0.85" y1="0.1" x2="0.15" y2="0.9">
+                <stop offset="0%" stopColor="#d2ff00" stopOpacity="0.86" />
+                <stop offset="65%" stopColor="#dcff4d" stopOpacity="0.52" />
+                <stop offset="100%" stopColor="#ebf7a6" stopOpacity="0.18" />
+              </linearGradient>
+              <linearGradient id="portraitLimeSweeping" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+                <stop offset="0%" stopColor="#d5ff1a" stopOpacity="0.78" />
+                <stop offset="70%" stopColor="#e2fa7a" stopOpacity="0.38" />
+                <stop offset="100%" stopColor="#eff4cb" stopOpacity="0.12" />
+              </linearGradient>
             </defs>
-            <circle cx="315" cy="315" r="145" fill="url(#portraitLimeRight)" />
-            <circle cx="70" cy="425" r="118" fill="url(#portraitLimeLeft)" />
-            <circle cx="192" cy="215" r="144" stroke="rgba(31, 35, 25, 0.11)" strokeWidth="1" />
-            <circle cx="292" cy="145" r="118" stroke="rgba(31, 35, 25, 0.08)" strokeWidth="0.9" />
+
+            <circle
+              cx="92"
+              cy="128"
+              r="166"
+              fill="url(#portraitCreamGlass)"
+              stroke="rgba(31, 35, 25, 0.08)"
+              strokeWidth="1"
+            />
+            <circle cx="66" cy="462" r="192" fill="url(#portraitLimeSweeping)" />
+            <circle cx="308" cy="285" r="136" fill="url(#portraitLimeSharp)" />
+            <circle cx="176" cy="252" r="168" stroke="rgba(31, 35, 25, 0.09)" strokeWidth="1" />
+            <circle cx="315" cy="148" r="120" stroke="rgba(31, 35, 25, 0.06)" strokeWidth="0.9" />
           </svg>
         </div>
 
-        {/* Layer 1 & 2: Locked foreground subject wrapper so color portrait and skull mask move together */}
+        {/* Layer 1 & 2: Locked foreground subject wrapper so color portrait and animated skull play in sync */}
         <div ref={subjectRef} className="hero-portrait-subject">
           <img
             src="/assets/images/hero-portrait-color.webp"
@@ -477,7 +441,36 @@ export default function HeroPortrait() {
               draggable={false}
             />
           ) : (
-            <canvas ref={canvasRef} className="hero-portrait-canvas" aria-hidden="true" />
+            <>
+              <img
+                ref={skullImgRef}
+                src="/assets/images/hero-portrait-skull.webp"
+                alt=""
+                className="hero-portrait-skull-live"
+                style={{ clipPath: 'url(#hero-blob-clip)', visibility: 'hidden' }}
+                loading="eager"
+                decoding="async"
+                aria-hidden="true"
+                draggable={false}
+              />
+              <svg className="hero-portrait-svg-overlay" aria-hidden="true">
+                <defs>
+                  <clipPath id="hero-blob-clip" clipPathUnits="userSpaceOnUse">
+                    <path ref={clipPathRef} d="" />
+                  </clipPath>
+                </defs>
+                <path ref={glowStrokeRef} className="blob-glow-stroke" d="" />
+                <path ref={coreStrokeRef} className="blob-core-stroke" d="" />
+                <g ref={reticleRef} className="portrait-reticle" opacity="0">
+                  <circle cx="0" cy="0" r="16" />
+                  <line x1="-20" y1="0" x2="-14" y2="0" />
+                  <line x1="14" y1="0" x2="20" y2="0" />
+                  <line x1="0" y1="-20" x2="0" y2="-14" />
+                  <line x1="0" y1="14" x2="0" y2="20" />
+                  <circle cx="0" cy="0" r="1.8" className="reticle-dot" />
+                </g>
+              </svg>
+            </>
           )}
         </div>
 

@@ -27,12 +27,28 @@ export interface DisciplineItem {
   caption: string;
 }
 
+export interface ExperienceSlide {
+  image: string;
+  imageAlt: string;
+  captionTitle: string;
+  captionSub: string;
+  imageFit?: 'cover' | 'contain';
+  imagePosition?: string;
+}
+
 export interface ExperienceItem {
   badge: string;
   division: string;
   role: string;
   org: string;
   desc: string;
+  image: string;
+  imageAlt: string;
+  captionTitle: string;
+  captionSub: string;
+  imageFit?: 'cover' | 'contain';
+  imagePosition?: string;
+  slides?: ExperienceSlide[];
   featured?: boolean;
 }
 
@@ -112,27 +128,26 @@ export const WORKS: WorkItem[] = [
     links: [
       { label: 'Mobile App Repo', url: 'https://github.com/Smart-Laundry-Wep-App/FRONTEND-MOBILE' },
       { label: 'Web Admin Repo', url: 'https://github.com/Smart-Laundry-Wep-App/FRONTEND-WEBSITE' },
-      { label: 'Backend API Repo', url: 'https://github.com/Smart-Laundry-Wep-App/BACKEND-MOBILE' }
     ]
   },
   {
-    id: 'iot-goes-to-school',
-    title: 'IoT Goes to School — SMAN 1 Lawang',
-    category: 'Graphic Design & Event Branding',
+    id: 'Graphic design',
+    title: 'Design is my passion',
+    category: 'Graphic Design & Branding',
     filter: 'design',
     year: '2026',
     image: '/assets/images/work-graphic-branding.webp',
     shortDesc:
-      'Event identity, banners, sticker packs, and live social media report frames crafted by combining standalone HTML/SVG graphics with Canva production.',
+      'Los Galacticos 1 | Real Madrid',
     fullDesc:
-      'Developed a unified visual kit for the IoT UB outreach program at SMAN 1 Lawang. Combined precision vector layouts built in HTML/SVG with Canva workflows to produce event banners, collectible sticker packs, and social media live-report templates aligned with IoT UB typography and visual standards.',
-    tags: ['Graphic Design', 'HTML/SVG Vectors', 'Canva', 'Event Identity'],
+      'Graphic Design Project.',
+    tags: ['Graphic Design', 'Vectors', 'Figma',],
     links: []
   },
   {
-    id: 'aston-jember-multimedia',
+    id: 'aston-jember-internship',
     title: 'Hospitality Campaigns & Video Reels',
-    category: 'Motion Graphics & Video Editing',
+    category: 'Photography & Video Editing',
     filter: 'motion',
     year: 'Internship',
     image: '/assets/images/work-motion-video.webp',
@@ -144,8 +159,8 @@ export const WORKS: WorkItem[] = [
     links: []
   },
   {
-    id: 'smoke-detector-app',
-    title: 'Smoke Detector Android Interface',
+    id: 'SCA LAUNDRY MOBILE',
+    title: 'my fisrt mobile apps project',
     category: 'UI/UX Design & Mobile Motion',
     filter: 'product',
     year: '2026',
@@ -158,17 +173,17 @@ export const WORKS: WorkItem[] = [
     links: []
   },
   {
-    id: 'dermasense-prototype',
-    title: 'Dermasense IoT Prototype & Documentation',
-    category: 'IoT Systems & Technical Design',
+    id: 'Software skills',
+    title: 'just my additional skills',
+    category: 'Editing',
     filter: 'design',
     year: '2026',
     image: '/assets/images/hero-studio.webp',
     shortDesc:
-      'Hardware prototype and structured Bahasa Indonesia scientific documentation developed for IoT UB Open Recruitment.',
+      'Software skills',
     fullDesc:
-      'Collaborated on building the Dermasense hardware prototype for IoT UB Open Recruitment and co-authored its accompanying scientific article, focusing on problem framing, technical clarity, and structured presentation.',
-    tags: ['IoT UB', 'Hardware Prototyping', 'Technical Writing'],
+      'I could say that I have a pretty good grasp of video and photo editing software.',
+    tags: ['After Effects, Photoshop, Premier Pro'],
     links: []
   }
 ];
@@ -180,6 +195,12 @@ export const EXPERIENCES: ExperienceItem[] = [
     role: 'Multimedia Intern — Graphic Design & Video Editing',
     org: 'Aston Jember Hotel & Conference Center',
     desc: 'Completed a six-month multimedia internship inside the Sales & Marketing division, producing promotional graphic design assets, hospitality campaign visuals, and edited marketing videos aligned with brand standards.',
+    image: '/assets/images/experience-hospitality.webp',
+    imageAlt: 'Team photo at Aston Jember Hotel & Conference Center during Sales & Marketing internship',
+    captionTitle: 'Hospitality & Editorial Visual Production',
+    captionSub: 'Aston Jember · Sales & Marketing',
+    imageFit: 'cover',
+    imagePosition: 'center center',
     featured: true
   },
   {
@@ -187,14 +208,76 @@ export const EXPERIENCES: ExperienceItem[] = [
     division: 'Organization & Mentorship',
     role: 'Member, Designer & Freshman Project Mentor',
     org: 'IoT UB — Internet of Things Universitas Brawijaya',
-    desc: 'Contribute across hardware prototyping (Dermasense), event branding and live social frames (IoT Goes to School at SMAN 1 Lawang), and mentoring incoming freshmen on structuring academic and engineering project documentation.'
+    desc: 'Contribute across hardware prototyping (Dermasense), event branding and live social frames (IoT Goes to School at SMAN 1 Lawang), and mentoring incoming freshmen on structuring academic and engineering project documentation.',
+    image: '/assets/images/experience-active-role.webp',
+    imageAlt: 'PRIME 2027 Instagram feed and visual identity design portfolio preview',
+    captionTitle: 'Event Branding & Social Visual Systems',
+    captionSub: 'PRIME 2027 · Creative Design',
+    imageFit: 'contain',
+    imagePosition: 'center center'
   },
   {
     badge: 'Ongoing',
     division: 'Higher Education',
     role: 'Undergraduate Studies — Engineering & Digital Technology',
     org: 'Universitas Brawijaya, Malang',
-    desc: 'Building a strong technical foundation in systems, digital logic, signals, and software engineering while applying creative direction to collaborative project-based learning (PBL) products.'
+    desc: 'Building a strong technical foundation in systems, digital logic, signals, and software engineering while applying creative direction to collaborative project-based learning (PBL) products.',
+    image: '/assets/images/experience-ongoing-1.webp',
+    imageAlt: 'Campus friends fisheye group photo in graffiti room',
+    captionTitle: 'Community & Creative Crew',
+    captionSub: 'Malang · Moment 01 / 06',
+    imageFit: 'cover',
+    imagePosition: 'center center',
+    slides: [
+      {
+        image: '/assets/images/experience-ongoing-1.webp',
+        imageAlt: 'Group fisheye portrait in colorful graffiti studio',
+        captionTitle: 'Community & Creative Crew',
+        captionSub: 'Malang · Moment 01 / 06',
+        imageFit: 'cover',
+        imagePosition: 'center center'
+      },
+      {
+        image: '/assets/images/experience-ongoing-2.webp',
+        imageAlt: 'Five Universitas Brawijaya students wearing alma mater blazers outdoors',
+        captionTitle: 'Universitas Brawijaya Cohort',
+        captionSub: 'Field & Campus · Moment 02 / 06',
+        imageFit: 'cover',
+        imagePosition: 'center center'
+      },
+      {
+        image: '/assets/images/experience-ongoing-3.webp',
+        imageAlt: 'Campus friends in Eid al-Adha attire at Universitas Brawijaya',
+        captionTitle: 'Campus Eid Gathering',
+        captionSub: 'Universitas Brawijaya · Moment 03 / 06',
+        imageFit: 'cover',
+        imagePosition: 'center center'
+      },
+      {
+        image: '/assets/images/experience-ongoing-4.webp',
+        imageAlt: 'Outdoor gathering with university friends',
+        captionTitle: 'Weekend Gathering & Friends',
+        captionSub: 'Malang · Moment 04 / 06',
+        imageFit: 'cover',
+        imagePosition: 'center center'
+      },
+      {
+        image: '/assets/images/experience-ongoing-5.webp',
+        imageAlt: 'Six campus friends relaxing together under shady campus trees',
+        captionTitle: 'Between Lectures & Projects',
+        captionSub: 'Universitas Brawijaya · Moment 05 / 06',
+        imageFit: 'cover',
+        imagePosition: 'center center'
+      },
+      {
+        image: '/assets/images/experience-ongoing-6.webp',
+        imageAlt: 'Studio group portrait of Universitas Brawijaya students in blazers',
+        captionTitle: 'Studio Cohort Portrait',
+        captionSub: 'Universitas Brawijaya · Moment 06 / 06',
+        imageFit: 'cover',
+        imagePosition: 'center 18%'
+      }
+    ]
   }
 ];
 

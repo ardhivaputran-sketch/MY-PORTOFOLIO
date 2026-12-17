@@ -3,7 +3,6 @@ import { DISCIPLINES } from '../data/portfolioData';
 
 export default function Expertise() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const activeItem = DISCIPLINES[activeIndex];
 
   return (
     <section className="section expertise-section" id="expertise" data-theme-section="dark">
@@ -43,15 +42,6 @@ export default function Expertise() {
               </article>
             ))}
           </div>
-
-          <aside className="expertise-preview-col" aria-label="Selected discipline visual">
-            <div className="expertise-preview-sticky">
-              <div className="expertise-preview-frame">
-                <img src={activeItem.image} alt={activeItem.caption} loading="lazy" />
-              </div>
-              <p className="eyebrow text-muted-dark">{activeItem.caption}</p>
-            </div>
-          </aside>
         </div>
       </div>
     </section>

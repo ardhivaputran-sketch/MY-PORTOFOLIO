@@ -17,8 +17,8 @@ export default function About() {
           <div className="about-photo-col" data-parallax="-0.05">
             <figure className="about-frame reveal-mask">
               <img
-                src="/assets/images/work-uiux-systems.webp"
-                alt="Architectural design studio flat-lay with warm paper, grid blocks, and lime swatch"
+                src="/assets/images/about-portrait.webp"
+                alt="Portrait of Ardhiva Dwi Putra Narendra at Universitas Brawijaya"
                 loading="lazy"
               />
               <figcaption>Precision &amp; Visual Systems</figcaption>
