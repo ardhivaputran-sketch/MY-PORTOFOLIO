@@ -1,4 +1,4 @@
-# Athaya Rana Mahdiyah — Personal Portfolio (Vite + React + TypeScript `.tsx`)
+Personal Portfolio (Vite + React + TypeScript `.tsx`)
 
 Proyek portofolio editorial siap jalan menggunakan **Vite + React 19 + TypeScript (`.tsx`)**.
 
