@@ -70,18 +70,28 @@ export default function HeroPortrait() {
   const reticleRef = useRef<SVGGElement>(null);
 
   const [isHovering, setIsHovering] = useState(false);
+  const [isLensActive, setIsLensActive] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const hoveringRef = useRef(false);
+  const lensRef = useRef(false);
   const lockedRef = useRef(false);
+  const isTouchingRef = useRef(false);
+  const lastPointerTypeRef = useRef('mouse');
+  const touchMovedRef = useRef(false);
   const kickLoopRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     lockedRef.current = isLocked;
     kickLoopRef.current();
   }, [isLocked]);
+
+  useEffect(() => {
+    lensRef.current = isLensActive;
+    kickLoopRef.current();
+  }, [isLensActive]);
 
   useEffect(() => {
     const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -130,6 +140,7 @@ export default function HeroPortrait() {
 
     let rafId = 0;
     let active = false;
+    let inView = true;
     const startTime = performance.now();
 
     const clearRevealGraphics = () => {
@@ -141,16 +152,31 @@ export default function HeroPortrait() {
     };
 
     const drawFrame = (now: number) => {
+      if (!inView) {
+        active = false;
+        rafId = 0;
+        return;
+      }
+
       const time = (now - startTime) * 0.001;
       const isHover = hoveringRef.current;
       const isLock = lockedRef.current;
+      const isLens = lensRef.current && !isLock;
+      const isSpotlight = isHover || isLens;
+
+      if (isLens && !isTouchingRef.current && width > 0 && height > 0) {
+        px = width * 0.5 + Math.sin(time * 1.15) * width * 0.21;
+        py = height * 0.36 + Math.sin(time * 0.85 + 0.7) * height * 0.15;
+        targetNx = (px / width - 0.5) * 2;
+        targetNy = (py / height - 0.5) * 2;
+      }
 
       const diag = Math.hypot(width, height);
       const baseSpotRadius = Math.min(width, height) * 0.27;
-      const targetRadius = isLock ? diag * 1.15 : isHover ? baseSpotRadius : 0;
+      const targetRadius = isLock ? diag * 1.15 : isSpotlight ? baseSpotRadius : 0;
 
       // Smooth spring interpolation
-      const posEase = isHover ? 0.19 : 0.12;
+      const posEase = isSpotlight ? 0.19 : 0.12;
       cx += (px - cx) * posEase;
       cy += (py - cy) * posEase;
 
@@ -159,8 +185,8 @@ export default function HeroPortrait() {
       prevCx = cx;
       prevCy = cy;
 
-      const speedBoost = isHover && !isLock ? Math.min(Math.hypot(vx, vy) * 1.3, 28) : 0;
-      const radEase = isLock ? 0.11 : isHover ? 0.16 : 0.14;
+      const speedBoost = isSpotlight && !isLock ? Math.min(Math.hypot(vx, vy) * 1.3, 28) : 0;
+      const radEase = isLock ? 0.11 : isSpotlight ? 0.16 : 0.14;
       radius += (targetRadius + speedBoost - radius) * radEase;
 
       // Update trailing liquid droplets
@@ -172,11 +198,11 @@ export default function HeroPortrait() {
       }
 
       // Depth & 3D perspective tilt interpolation
-      const goalNx = isHover ? targetNx : 0;
-      const goalNy = isHover ? targetNy : 0;
+      const goalNx = isSpotlight ? targetNx : 0;
+      const goalNy = isSpotlight ? targetNy : 0;
       nx += (goalNx - nx) * 0.12;
       ny += (goalNy - ny) * 0.12;
-      hoverMix += ((isHover ? 1 : 0) - hoverMix) * 0.12;
+      hoverMix += ((isSpotlight ? 1 : 0) - hoverMix) * 0.12;
 
       if (frameRef.current) {
         frameRef.current.style.transform = `perspective(1100px) rotateX(${(-ny * 2.4).toFixed(
@@ -230,7 +256,7 @@ export default function HeroPortrait() {
       }
 
       if (reticleRef.current) {
-        if (isHover && !touchMq.matches && hoverMix > 0.05) {
+        if (isSpotlight && hoverMix > 0.05) {
           reticleRef.current.setAttribute('opacity', hoverMix.toFixed(3));
           reticleRef.current.setAttribute(
             'transform',
@@ -242,7 +268,7 @@ export default function HeroPortrait() {
       }
 
       const settledToIdle =
-        !isHover &&
+        !isSpotlight &&
         !isLock &&
         radius < 0.5 &&
         Math.abs(nx) < 0.005 &&
@@ -250,7 +276,7 @@ export default function HeroPortrait() {
         hoverMix < 0.01;
 
       const settledToLock =
-        !isHover &&
+        !isSpotlight &&
         isLock &&
         Math.abs(targetRadius - radius) < 1 &&
         Math.abs(nx) < 0.005 &&
@@ -273,7 +299,7 @@ export default function HeroPortrait() {
     };
 
     const startLoop = () => {
-      if (!active) {
+      if (!active && inView) {
         active = true;
         rafId = window.requestAnimationFrame(drawFrame);
       }
@@ -289,10 +315,12 @@ export default function HeroPortrait() {
       targetNy = (py / Math.max(rect.height, 1) - 0.5) * 2;
     };
 
-    const onPointerEnter = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
-      updatePointer(e.clientX, e.clientY);
-      if (radius < 1 && !lockedRef.current) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    const activateSpotlightAt = (clientX: number, clientY: number) => {
+      updatePointer(clientX, clientY);
+      if (radius < 1 && !lockedRef.current && !lensRef.current) {
         cx = px;
         cy = py;
         prevCx = px;
@@ -307,8 +335,33 @@ export default function HeroPortrait() {
       startLoop();
     };
 
-    const onPointerMove = (e: PointerEvent) => {
+    const onPointerEnter = (e: PointerEvent) => {
+      lastPointerTypeRef.current = e.pointerType;
       if (e.pointerType === 'touch') return;
+      activateSpotlightAt(e.clientX, e.clientY);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      lastPointerTypeRef.current = e.pointerType;
+      if (e.pointerType !== 'touch') return;
+      touchStartX = e.clientX;
+      touchStartY = e.clientY;
+      touchMovedRef.current = false;
+      isTouchingRef.current = true;
+      activateSpotlightAt(e.clientX, e.clientY);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      lastPointerTypeRef.current = e.pointerType;
+      if (e.pointerType === 'touch') {
+        if (!isTouchingRef.current) return;
+        if (Math.hypot(e.clientX - touchStartX, e.clientY - touchStartY) > 10) {
+          touchMovedRef.current = true;
+        }
+        updatePointer(e.clientX, e.clientY);
+        startLoop();
+        return;
+      }
       updatePointer(e.clientX, e.clientY);
       if (!hoveringRef.current) {
         hoveringRef.current = true;
@@ -323,57 +376,121 @@ export default function HeroPortrait() {
       startLoop();
     };
 
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      isTouchingRef.current = false;
+      onPointerLeave();
+    };
+
+    const onPointerCancel = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      isTouchingRef.current = false;
+      touchMovedRef.current = true;
+      onPointerLeave();
+    };
+
     const ro = new ResizeObserver(() => {
       syncStageSize();
-      if (hoveringRef.current || lockedRef.current) {
+      if (hoveringRef.current || lensRef.current || lockedRef.current) {
         startLoop();
       }
     });
     ro.observe(stage);
 
+    let io: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          inView = entry.isIntersecting;
+          if (inView && (hoveringRef.current || lensRef.current || lockedRef.current)) {
+            startLoop();
+          }
+        },
+        { threshold: 0.01 }
+      );
+      io.observe(stage);
+    }
+
     stage.addEventListener('pointerenter', onPointerEnter);
+    stage.addEventListener('pointerdown', onPointerDown);
     stage.addEventListener('pointermove', onPointerMove);
     stage.addEventListener('pointerleave', onPointerLeave);
+    stage.addEventListener('pointerup', onPointerUp);
+    stage.addEventListener('pointercancel', onPointerCancel);
 
-    if (lockedRef.current) {
+    if (lockedRef.current || lensRef.current) {
       startLoop();
     }
 
     return () => {
       ro.disconnect();
+      io?.disconnect();
       stage.removeEventListener('pointerenter', onPointerEnter);
+      stage.removeEventListener('pointerdown', onPointerDown);
       stage.removeEventListener('pointermove', onPointerMove);
       stage.removeEventListener('pointerleave', onPointerLeave);
+      stage.removeEventListener('pointerup', onPointerUp);
+      stage.removeEventListener('pointercancel', onPointerCancel);
       if (rafId) window.cancelAnimationFrame(rafId);
       kickLoopRef.current = () => {};
     };
   }, []);
 
   const handleToggleLock = () => {
+    setIsLensActive(false);
     setIsLocked((prev) => !prev);
   };
 
+  const handleStageClick = () => {
+    if (lastPointerTypeRef.current === 'touch') {
+      if (touchMovedRef.current) {
+        touchMovedRef.current = false;
+        return;
+      }
+      if (!isLensActive && !isLocked) {
+        setIsLensActive(true);
+        return;
+      }
+      if (isLensActive) {
+        setIsLensActive(false);
+        setIsLocked(true);
+        return;
+      }
+      setIsLocked(false);
+      return;
+    }
+    handleToggleLock();
+  };
+
   const hintText = isLocked
-    ? 'Alter Ego · Click to Reset'
-    : isHovering
-      ? 'X-Ray Active · Click to Lock'
-      : isTouchDevice
-        ? 'Tap to Reveal'
-        : 'Hover to Reveal';
+    ? isTouchDevice
+      ? 'Alter Ego · Tap to Reset'
+      : 'Alter Ego · Click to Reset'
+    : isLensActive
+      ? 'X-Ray Lens · Drag or Tap to Lock'
+      : isHovering
+        ? isTouchDevice
+          ? 'X-Ray Active'
+          : 'X-Ray Active · Click to Lock'
+        : isTouchDevice
+          ? 'Tap to X-Ray'
+          : 'Hover to Reveal';
 
   return (
     <figure ref={frameRef} className="hero-artwork-frame">
       <div
         ref={stageRef}
         className={`hero-portrait-stage ${isHovering ? 'is-hovering' : ''} ${
-          isLocked ? 'is-locked' : ''
-        } ${reducedMotion ? 'is-reduced' : ''}`}
+          isLensActive ? 'is-lens' : ''
+        } ${isLocked ? 'is-locked' : ''} ${reducedMotion ? 'is-reduced' : ''}`}
         data-cursor-hide="true"
         role="button"
         tabIndex={0}
-        aria-pressed={isLocked}
-        aria-label="Interactive portrait of Ardhiva Dwi Putra Narendra. Hover or click to reveal animated monochrome skull alter-ego."
-        onClick={handleToggleLock}
+        aria-pressed={isLocked || isLensActive}
+        aria-label="Interactive portrait of Ardhiva Dwi Putra Narendra. Hover, drag, or tap to reveal animated monochrome skull alter-ego."
+        onClick={handleStageClick}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();

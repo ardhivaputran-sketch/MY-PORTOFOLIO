@@ -106,10 +106,6 @@ export default function Gallery() {
               <strong className="text-lime">Gallery</strong>
             </h2>
           </div>
-          <p className="section-intro-right text-muted-light">
-            Selected frames exploring studio light, editorial typography, product compositions, and
-            architectural space. Click any frame to inspect.
-          </p>
         </div>
 
         <div className="gallery-asymmetric">

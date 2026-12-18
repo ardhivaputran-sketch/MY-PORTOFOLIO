@@ -34,8 +34,8 @@ export default function About() {
             <p className="body-para">
               Whether architecting full-stack web and mobile interfaces, producing commercial
               hospitality visuals during my multimedia internship at Aston Jember Hotel &amp;
-              Conference Center, or mentoring freshmen and designing event systems at IoT UB, I
-              focus on clarity, tactile typography, and purposeful interaction.
+              Conference Center, or crafting event branding and visual systems for PRIME UB (SPE UB
+              SC), I focus on clarity, tactile typography, and purposeful interaction.
             </p>
 
             <div className="about-pillars">

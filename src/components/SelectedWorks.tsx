@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { WORKS, type WorkFilter, type WorkItem } from '../data/portfolioData';
 
@@ -12,8 +12,78 @@ const FILTERS: Array<{ value: WorkFilter; label: string }> = [
 export default function SelectedWorks() {
   const [filter, setFilter] = useState<WorkFilter>('all');
   const [selectedWork, setSelectedWork] = useState<WorkItem | null>(null);
+  const [visibleCards, setVisibleCards] = useState<Record<string, boolean>>({});
+  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const visibleWorks = WORKS.filter((w) => filter === 'all' || w.filter === filter);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      const allVisible: Record<string, boolean> = {};
+      WORKS.forEach((w) => {
+        allVisible[w.id] = true;
+      });
+      setVisibleCards(allVisible);
+      return;
+    }
+
+    setVisibleCards({});
+
+    let lastScrollY = window.scrollY;
+    let ticking = false;
+    let initRaf = 0;
+
+    const evaluateCards = () => {
+      ticking = false;
+      const currentY = window.scrollY;
+      const scrollingUp = currentY < lastScrollY - 1;
+      lastScrollY = currentY;
+
+      const vh = window.innerHeight;
+      const enterLine = vh * 0.9;
+      const exitLine = vh * 0.8;
+
+      setVisibleCards((prev) => {
+        let changed = false;
+        const next: Record<string, boolean> = { ...prev };
+
+        for (const work of visibleWorks) {
+          const el = cardRefs.current[work.id];
+          if (!el) continue;
+          const rect = el.getBoundingClientRect();
+          const wasVisible = Boolean(prev[work.id]);
+
+          if (!wasVisible && rect.top <= enterLine) {
+            next[work.id] = true;
+            changed = true;
+          } else if (wasVisible && scrollingUp && rect.top > exitLine) {
+            next[work.id] = false;
+            changed = true;
+          }
+        }
+
+        return changed ? next : prev;
+      });
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(evaluateCards);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    initRaf = window.requestAnimationFrame(evaluateCards);
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (initRaf) window.cancelAnimationFrame(initRaf);
+    };
+  }, [filter]);
 
   useEffect(() => {
     if (!selectedWork) return;
@@ -46,7 +116,7 @@ export default function SelectedWorks() {
           </p>
         </div>
 
-        <div className="works-filters" role="tablist" aria-label="Filter projects by category">
+        <div className="works-filters reveal-up" role="tablist" aria-label="Filter projects by category">
           {FILTERS.map((f) => (
             <button
               key={f.value}
@@ -65,9 +135,20 @@ export default function SelectedWorks() {
           {visibleWorks.map((work, idx) => (
             <article
               key={work.id}
-              className={`work-card ${idx === 0 && filter === 'all' ? 'is-hero-feature' : ''}`}
+              ref={(el) => {
+                cardRefs.current[work.id] = el;
+              }}
+              className={`work-card work-reveal ${idx === 0 && filter === 'all' ? 'is-hero-feature' : ''} ${
+                visibleCards[work.id] ? 'is-visible' : ''
+              }`}
+              style={{ transitionDelay: `${(idx % 2) * 85}ms` }}
             >
-              <div className="work-media" data-cursor="VIEW" onClick={() => setSelectedWork(work)}>
+              <div
+                className="work-media"
+                data-parallax={idx % 2 === 0 ? '-0.025' : '0.025'}
+                data-cursor="VIEW"
+                onClick={() => setSelectedWork(work)}
+              >
                 <img src={work.image} alt={work.title} loading="lazy" />
               </div>
               <div className="work-body">

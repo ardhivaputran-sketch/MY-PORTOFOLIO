@@ -38,46 +38,36 @@ export default function Contact() {
               </p>
 
               <div className="contact-directory">
-                <a href="mailto:hello@yourdomain.com" className="directory-row">
+                <a href="mailto:ardhivaputran@gmail.com" className="directory-row">
                   <span className="eyebrow text-muted-light">Email</span>
-                  <strong>
-                    hello@yourdomain.com <em className="placeholder-tag">(placeholder)</em>
-                  </strong>
+                  <strong>ardhivaputran@gmail.com</strong>
                 </a>
                 <a
-                  href="https://github.com/Smart-Laundry-Wep-App"
+                  href="https://github.com/ardhivaputran-sketch"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="directory-row"
                 >
                   <span className="eyebrow text-muted-light">GitHub</span>
-                  <strong>github.com/Smart-Laundry-Wep-App</strong>
+                  <strong>github.com/ardhivaputran-sketch</strong>
                 </a>
                 <a
-                  href="#contact"
+                  href="https://www.instagram.com/ardhivanarendra/"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="directory-row"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setStatus('Update the Instagram URL in src/components/Contact.tsx before publishing.');
-                  }}
                 >
                   <span className="eyebrow text-muted-light">Instagram</span>
-                  <strong>
-                    @yourinstagram <em className="placeholder-tag">(placeholder)</em>
-                  </strong>
+                  <strong>@ardhivanarendra</strong>
                 </a>
                 <a
-                  href="#contact"
+                  href="https://www.linkedin.com/in/ardhivanarendra"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="directory-row"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setStatus('Update the LinkedIn URL in src/components/Contact.tsx before publishing.');
-                  }}
                 >
                   <span className="eyebrow text-muted-light">LinkedIn</span>
-                  <strong>
-                    linkedin.com/in/yourprofile <em className="placeholder-tag">(placeholder)</em>
-                  </strong>
+                  <strong>Ardhiva Dwi Putra Narendra</strong>
                 </a>
               </div>
             </div>
@@ -132,7 +122,7 @@ export default function Contact() {
           </div>
 
           <footer className="portfolio-footer">
-            <p>&copy; 2026 Athaya Rana Mahdiyah. Crafted with React, TypeScript &amp; Vite.</p>
+            <p>&copy; 2026 Ardhiva Dwi Putra Narendra. Crafted with React, TypeScript &amp; Vite.</p>
             <a href="#hero" className="back-top-link">
               <span>Back to Top</span>
               <ArrowUp size={14} strokeWidth={2} aria-hidden="true" />

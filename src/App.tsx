@@ -11,7 +11,7 @@ import Gallery from './components/Gallery';
 import Contact from './components/Contact';
 
 export default function App() {
-  const { progress, isScrolled, navTheme, activeSection } = useMotionSystem();
+  const { progressRef, isScrolled, navTheme, activeSection } = useMotionSystem();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -27,11 +27,7 @@ export default function App() {
         Skip to main content
       </a>
 
-      <div
-        className="scroll-progress"
-        style={{ width: `${progress}%` }}
-        aria-hidden="true"
-      />
+      <div ref={progressRef} className="scroll-progress" aria-hidden="true" />
 
       <CustomCursor />
 

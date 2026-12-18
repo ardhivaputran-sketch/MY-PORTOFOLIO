@@ -166,10 +166,10 @@ export const WORKS: WorkItem[] = [
     year: '2026',
     image: '/assets/images/work-uiux-systems.webp',
     shortDesc:
-      'Android mobile application interface and custom animated loading-screen transitions built in Kodular for real-time smoke detection monitoring.',
+      'Mobile laundry application UI/UX exploring clean service discovery, multi-step order flows, and responsive screen transitions.',
     fullDesc:
-      'Designed and assembled a focused Android monitoring interface in Kodular featuring clean sensor status hierarchy, alert clarity, and custom loading-screen transitions engineered for smooth perceived responsiveness.',
-    tags: ['UI/UX Design', 'Kodular', 'Mobile Transitions', 'IoT Interface'],
+      'Designed and built a focused mobile laundry application interface centered on clear service hierarchy, streamlined booking flows, payment clarity, and smooth screen transitions.',
+    tags: ['UI/UX Design', 'Flutter', 'Mobile Interface', 'Motion Transitions'],
     links: []
   },
   {
@@ -206,9 +206,9 @@ export const EXPERIENCES: ExperienceItem[] = [
   {
     badge: 'Active Role',
     division: 'Organization & Mentorship',
-    role: 'Member, Designer & Freshman Project Mentor',
-    org: 'IoT UB — Internet of Things Universitas Brawijaya',
-    desc: 'Contribute across hardware prototyping (Dermasense), event branding and live social frames (IoT Goes to School at SMAN 1 Lawang), and mentoring incoming freshmen on structuring academic and engineering project documentation.',
+    role: 'Staff of Design and Decoration',
+    org: 'PRIME UB — Petroleum Research & Innovation to Magnify Engineers',
+    desc: 'PRIME UB (Petroleum Research & Innovation to Magnify Engineers) is the flagship annual national event organized by the Society of Petroleum Engineers Universitas Brawijaya Student Chapter (SPE UB SC). It brings together diploma (D3/D4) and undergraduate (S1) students across Indonesia to solve real-world challenges in the oil, gas, and energy sectors.',
     image: '/assets/images/experience-active-role.webp',
     imageAlt: 'PRIME 2027 Instagram feed and visual identity design portfolio preview',
     captionTitle: 'Event Branding & Social Visual Systems',

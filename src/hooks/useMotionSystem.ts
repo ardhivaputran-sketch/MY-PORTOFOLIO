@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 export interface ScrollState {
-  progress: number;
+  progressRef: RefObject<HTMLDivElement | null>;
   isScrolled: boolean;
   navTheme: 'dark' | 'light';
   activeSection: string;
 }
 
 export function useMotionSystem(): ScrollState {
-  const [state, setState] = useState<ScrollState>({
-    progress: 0,
+  const progressRef = useRef<HTMLDivElement | null>(null);
+  const [state, setState] = useState({
     isScrolled: false,
-    navTheme: 'dark',
+    navTheme: 'dark' as 'dark' | 'light',
     activeSection: ''
   });
 
@@ -33,7 +33,7 @@ export function useMotionSystem(): ScrollState {
             }
           });
         },
-        { threshold: 0.12 }
+        { threshold: 0.05 }
       );
       revealEls.forEach((el) => io?.observe(el));
     } else {
@@ -46,7 +46,11 @@ export function useMotionSystem(): ScrollState {
     const updateFrame = () => {
       const scrollY = window.scrollY;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = docHeight > 0 ? Math.min(100, (scrollY / docHeight) * 100) : 0;
+      const ratio = docHeight > 0 ? Math.max(0, Math.min(1, scrollY / docHeight)) : 0;
+
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
 
       const headerEl = document.getElementById('site-header');
       const probeY = (headerEl?.offsetHeight ?? 72) + 16;
@@ -64,22 +68,30 @@ export function useMotionSystem(): ScrollState {
         }
       }
 
-      setState({
-        progress,
-        isScrolled: scrollY > 24,
-        navTheme,
-        activeSection
+      const isScrolled = scrollY > 24;
+      setState((prev) => {
+        if (
+          prev.isScrolled === isScrolled &&
+          prev.navTheme === navTheme &&
+          prev.activeSection === activeSection
+        ) {
+          return prev;
+        }
+        return { isScrolled, navTheme, activeSection };
       });
 
       const parallaxNodes = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
-      if (!prefersReduced && window.innerWidth > 768) {
+      if (!prefersReduced) {
         const vh = window.innerHeight;
+        const isCompactViewport = window.innerWidth <= 768;
+        const speedScale = isCompactViewport ? 0.45 : 1;
+        const maxShift = isCompactViewport ? 14 : 48;
         for (const el of parallaxNodes) {
           const rect = el.getBoundingClientRect();
           if (rect.bottom < -120 || rect.top > vh + 120) continue;
           const speed = parseFloat(el.getAttribute('data-parallax') || '0');
           const centerOffset = rect.top + rect.height * 0.5 - vh * 0.5;
-          const shift = Math.max(-48, Math.min(48, centerOffset * speed));
+          const shift = Math.max(-maxShift, Math.min(maxShift, centerOffset * speed * speedScale));
           el.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
         }
       } else {
@@ -133,5 +145,5 @@ export function useMotionSystem(): ScrollState {
     };
   }, []);
 
-  return state;
+  return { progressRef, ...state };
 }

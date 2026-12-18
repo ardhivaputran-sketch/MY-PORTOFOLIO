@@ -51,9 +51,7 @@ export default function Header({
       >
         <div className="nav-inner">
           <a href="#hero" className="brand-mark" aria-label="Ardhiva Dwi Putra Narendra — Home">
-            <span className="brand-mono">
-              ARVI<span className="brand-dot">.</span>
-            </span>
+            <span className="brand-mono">NARENDRA</span>
             <span className="brand-divider" aria-hidden="true" />
             <span className="brand-sub">Portfolio</span>
           </a>
@@ -128,7 +126,7 @@ export default function Header({
           <div className="drawer-footer">
             <span className="eyebrow text-muted-light">Malang, East Java · Indonesia</span>
             <a
-              href="https://github.com/Smart-Laundry-Wep-App"
+              href="https://github.com/ardhivaputran-sketch"
               target="_blank"
               rel="noopener noreferrer"
               className="drawer-meta-link"
