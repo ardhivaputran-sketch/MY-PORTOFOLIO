@@ -219,7 +219,7 @@ export const EXPERIENCES: ExperienceItem[] = [
   {
     badge: 'Ongoing',
     division: 'Higher Education',
-    role: 'Undergraduate Studies — Engineering & Digital Technology',
+    role: 'Undergraduate Studies — Technology Information (TI)',
     org: 'Universitas Brawijaya, Malang',
     desc: 'Building a strong technical foundation in systems, digital logic, signals, and software engineering while applying creative direction to collaborative project-based learning (PBL) products.',
     image: '/assets/images/experience-ongoing-1.webp',
